@@ -1,0 +1,25 @@
+name: brickbank
+
+services:
+  brick-bank:
+    build: .
+    container_name: brick-bank
+    networks:
+      - proxy-network
+      - default
+    ports:
+      - "8083:8083"
+    volumes:
+      - brickbank-data:/data
+      - ./frontend:/app/frontend
+    environment:
+      - REBRICKABLE_API_KEY=${REBRICKABLE_API_KEY:-}
+      - BRICKSET_API_KEY=${BRICKSET_API_KEY:-}
+    restart: unless-stopped
+
+volumes:
+  brickbank-data:
+
+networks:
+  proxy-network:
+    external: true

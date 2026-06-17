@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Brick Bank - LEGO Inventory</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#e3000b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Brick Bank">
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="app-icon">🧱</div>
+  <div>
+    <h1>Brick Bank</h1>
+    <div class="subtitle">LEGO Set Inventory</div>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="collection" onclick="switchTab('collection')">
+    🧱 Collection <span id="collection-count" class="qty-badge" style="display:none">0</span>
+  </button>
+  <button class="tab-btn" data-tab="wishlist" onclick="switchTab('wishlist')">
+    ⭐ Wishlist <span id="wishlist-count" class="qty-badge" style="display:none">0</span>
+  </button>
+  <button class="tab-btn" data-tab="add" onclick="switchTab('add')">➕ Add Set</button>
+</div>
+
+<div class="content">
+
+  <!-- Collection Tab -->
+  <div id="tab-collection" class="tab-panel active">
+    <div class="api-warning" id="api-warning">
+      ⚠️ <span>Rebrickable API key not configured — barcode lookup and auto-fill won't work. Add <strong>REBRICKABLE_API_KEY</strong> to your <code>.env</code> file and restart.</span>
+    </div>
+    <div class="section-header">
+      <h2>My Collection</h2>
+      <div class="header-controls">
+        <select id="collection-sort" class="sort-select" onchange="setSort(this.value)">
+          <option value="date_added">Date Added</option>
+          <option value="name">Name</option>
+          <option value="year">Year</option>
+          <option value="pieces">Piece Count</option>
+          <option value="set_num">Set Number</option>
+        </select>
+        <div class="view-toggle">
+          <button class="view-btn active" id="view-btn-grid" onclick="setView('grid')" title="Grid view">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><rect x="0" y="0" width="8" height="8" rx="1"/><rect x="10" y="0" width="8" height="8" rx="1"/><rect x="0" y="10" width="8" height="8" rx="1"/><rect x="10" y="10" width="8" height="8" rx="1"/></svg>
+          </button>
+          <button class="view-btn" id="view-btn-compact" onclick="setView('compact')" title="Compact grid">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><rect x="0" y="0" width="5" height="5" rx="1"/><rect x="6.5" y="0" width="5" height="5" rx="1"/><rect x="13" y="0" width="5" height="5" rx="1"/><rect x="0" y="6.5" width="5" height="5" rx="1"/><rect x="6.5" y="6.5" width="5" height="5" rx="1"/><rect x="13" y="6.5" width="5" height="5" rx="1"/><rect x="0" y="13" width="5" height="5" rx="1"/><rect x="6.5" y="13" width="5" height="5" rx="1"/><rect x="13" y="13" width="5" height="5" rx="1"/></svg>
+          </button>
+          <button class="view-btn" id="view-btn-rows" onclick="setView('rows')" title="Compact rows">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><rect x="0" y="1" width="11" height="3" rx="1"/><rect x="0" y="5" width="8" height="2" rx="1"/><rect x="13" y="0" width="5" height="7" rx="1"/><rect x="0" y="10" width="11" height="3" rx="1"/><rect x="0" y="14" width="8" height="2" rx="1"/><rect x="13" y="9" width="5" height="7" rx="1"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="search-bar">
+      <input type="text" id="collection-search" placeholder="Search sets, themes, set numbers…" oninput="setFilter(this.value)">
+    </div>
+    <div id="collection-grid" class="grid">
+      <div class="empty"><div class="empty-icon">🧱</div><p>No sets yet — add some from the Add Set tab!</p></div>
+    </div>
+  </div>
+
+  <!-- Wishlist Tab -->
+  <div id="tab-wishlist" class="tab-panel">
+    <div class="section-header">
+      <h2>Wishlist</h2>
+      <div class="header-controls">
+        <select id="wishlist-sort" class="sort-select" onchange="setWishlistSort(this.value)">
+          <option value="exit_date">Retirement Date</option>
+          <option value="name">Name</option>
+          <option value="year">Year</option>
+          <option value="pieces">Piece Count</option>
+          <option value="set_num">Set Number</option>
+        </select>
+        <div class="view-toggle">
+          <button class="view-btn active" id="wl-view-btn-grid" onclick="setWishlistView('grid')" title="Grid view">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><rect x="0" y="0" width="8" height="8" rx="1"/><rect x="10" y="0" width="8" height="8" rx="1"/><rect x="0" y="10" width="8" height="8" rx="1"/><rect x="10" y="10" width="8" height="8" rx="1"/></svg>
+          </button>
+          <button class="view-btn" id="wl-view-btn-compact" onclick="setWishlistView('compact')" title="Compact grid">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><rect x="0" y="0" width="5" height="5" rx="1"/><rect x="6.5" y="0" width="5" height="5" rx="1"/><rect x="13" y="0" width="5" height="5" rx="1"/><rect x="0" y="6.5" width="5" height="5" rx="1"/><rect x="6.5" y="6.5" width="5" height="5" rx="1"/><rect x="13" y="6.5" width="5" height="5" rx="1"/><rect x="0" y="13" width="5" height="5" rx="1"/><rect x="6.5" y="13" width="5" height="5" rx="1"/><rect x="13" y="13" width="5" height="5" rx="1"/></svg>
+          </button>
+          <button class="view-btn" id="wl-view-btn-rows" onclick="setWishlistView('rows')" title="Compact rows">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><rect x="0" y="1" width="11" height="3" rx="1"/><rect x="0" y="5" width="8" height="2" rx="1"/><rect x="13" y="0" width="5" height="7" rx="1"/><rect x="0" y="10" width="11" height="3" rx="1"/><rect x="0" y="14" width="8" height="2" rx="1"/><rect x="13" y="9" width="5" height="7" rx="1"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="search-bar">
+      <input type="text" id="wishlist-search" placeholder="Search wishlist…" oninput="setWishlistFilter(this.value)">
+    </div>
+    <div id="wishlist-grid" class="grid">
+      <div class="empty"><div class="empty-icon">⭐</div><p>Your wishlist is empty — add sets from the Add tab!</p></div>
+    </div>
+  </div>
+
+  <!-- Add Set Tab -->
+  <div id="tab-add" class="tab-panel">
+    <div class="section-header">
+      <h2>Add a Set</h2>
+    </div>
+
+    <div class="add-target-toggle">
+      <button class="add-target-btn active" id="target-collection" onclick="setAddTarget('collection')">🧱 Add to Collection</button>
+      <button class="add-target-btn" id="target-wishlist" onclick="setAddTarget('wishlist')">⭐ Add to Wishlist</button>
+    </div>
+
+    <div class="add-set-layout">
+
+      <!-- Scanner & Search -->
+      <div class="scanner-section">
+        <h3>Find Set</h3>
+
+        <div class="scanner-controls">
+          <button class="btn btn-primary" id="scan-btn" onclick="toggleScanner()">📷 Scan Barcode</button>
+          <span style="color:var(--muted); font-size:0.85rem;">or enter below</span>
+        </div>
+
+        <div class="scanner-input-row">
+          <input type="text" id="set-search-input" placeholder="Set number (75192) or name…" onkeydown="handleSearchKeydown(event)">
+          <button class="btn btn-primary" onclick="doSearch()" id="search-btn">Look Up</button>
+        </div>
+
+        <div id="scanner-container">
+          <div id="reader"></div>
+        </div>
+
+        <div id="scanner-result" class="scanner-result">
+          <span class="scanner-result-icon">✅</span>
+          <span>Scanned: <span class="scanner-result-code" id="scanner-result-code"></span></span>
+        </div>
+      </div>
+
+      <!-- Search Results -->
+      <div class="search-results-section" id="search-results-section">
+        <div class="section-header" style="margin-bottom:10px;">
+          <h3 style="font-size:1rem; font-weight:600;">Results <span class="result-count" id="result-count"></span></h3>
+          <button class="btn btn-ghost btn-sm" onclick="clearSearch()">Clear</button>
+        </div>
+        <div class="search-results-grid" id="search-results-grid"></div>
+      </div>
+
+      <!-- Add Form -->
+      <div class="form-card" id="add-form-card" style="display:none;">
+        <h3 id="add-form-title">Set Details</h3>
+        <form id="add-form" onsubmit="submitAddForm(event)">
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="add-set-number">Set Number *</label>
+              <input type="text" id="add-set-number" placeholder="75192-1" required>
+            </div>
+            <div class="form-group" style="flex:2;">
+              <label for="add-name">Name *</label>
+              <input type="text" id="add-name" placeholder="Set name" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="add-theme">Theme <span class="label-optional">(optional)</span></label>
+              <input type="text" id="add-theme" placeholder="Star Wars">
+            </div>
+            <div class="form-group">
+              <label for="add-year">Year <span class="label-optional">(optional)</span></label>
+              <input type="number" id="add-year" placeholder="2024" min="1949" max="2099" style="width:100%;">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="add-pieces">Pieces <span class="label-optional">(optional)</span></label>
+              <input type="number" id="add-pieces" placeholder="7541" min="1" style="width:100%;">
+            </div>
+            <div class="form-group">
+              <label for="add-minifigs">Minifigs <span class="label-optional">(optional)</span></label>
+              <input type="number" id="add-minifigs" placeholder="0" min="0" style="width:100%;">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="add-condition">Condition</label>
+              <select id="add-condition">
+                <option value="sealed" selected>Sealed (new in box)</option>
+                <option value="complete">Complete</option>
+                <option value="built">Built</option>
+                <option value="display">On Display</option>
+                <option value="incomplete">Incomplete</option>
+                <option value="parts">Parts Only</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="add-quantity">Quantity</label>
+              <input type="number" id="add-quantity" value="1" min="1" max="99" style="width:100%;" onfocus="this.select()">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="add-notes">Notes <span class="label-optional">(optional)</span></label>
+            <textarea id="add-notes" placeholder="Missing pieces, box condition, where purchased…"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Photo</label>
+            <div id="auto-image-row" class="auto-image-row">
+              <img id="auto-image-preview" src="" alt="set image">
+              <div class="auto-image-info">
+                <div class="auto-image-label">Auto-loaded from Rebrickable</div>
+                <div class="auto-image-actions">
+                  <button type="button" class="btn btn-success btn-sm" onclick="useAutoImage()">✓ Use this photo</button>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="dismissAutoImage()">Skip</button>
+                </div>
+              </div>
+            </div>
+            <label for="add-image-input" class="upload-area" id="upload-area">
+              <div class="upload-icon">📷</div>
+              <div>Click to upload or drag & drop an image</div>
+            </label>
+            <input type="file" id="add-image-input" accept="image/*" style="display:none">
+            <div id="upload-preview" style="display:none;" class="upload-preview">
+              <img id="preview-img" src="" alt="preview">
+              <button type="button" class="clear-img" onclick="clearImage()">✕</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="add-submit-btn">🧱 Add to Collection</button>
+          <input type="hidden" id="add-target" value="collection">
+        </form>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- Edit modal -->
+<div id="edit-modal" class="modal-overlay" style="display:none;" onclick="handleEditModalOverlayClick(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Edit Set</h3>
+      <button class="modal-close" onclick="closeEditModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="edit-set-number">Set Number</label>
+          <input type="text" id="edit-set-number">
+        </div>
+        <div class="form-group" style="flex:2;">
+          <label for="edit-name">Name *</label>
+          <input type="text" id="edit-name" required>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="edit-theme">Theme</label>
+          <input type="text" id="edit-theme">
+        </div>
+        <div class="form-group">
+          <label for="edit-year">Year</label>
+          <input type="number" id="edit-year" min="1949" max="2099" style="width:100%;">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="edit-pieces">Pieces</label>
+          <input type="number" id="edit-pieces" min="1" style="width:100%;">
+        </div>
+        <div class="form-group">
+          <label for="edit-minifigs">Minifigs</label>
+          <input type="number" id="edit-minifigs" min="0" style="width:100%;">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="edit-condition">Condition</label>
+          <select id="edit-condition">
+            <option value="sealed">Sealed</option>
+            <option value="complete">Complete</option>
+            <option value="built">Built</option>
+            <option value="display">On Display</option>
+            <option value="incomplete">Incomplete</option>
+            <option value="parts">Parts Only</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="edit-quantity">Quantity</label>
+          <input type="number" id="edit-quantity" min="1" max="99" style="width:100%;">
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="edit-notes">Notes</label>
+        <textarea id="edit-notes"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Photo</label>
+        <div id="edit-current-img-wrap" style="display:none; margin-bottom:8px;">
+          <img id="edit-current-img-el" src="" alt="current photo" style="height:90px; object-fit:contain; border-radius:6px; background:var(--bg); padding:4px; display:block;">
+          <span style="font-size:0.8rem; color:var(--muted);">Select a new photo below to replace</span>
+        </div>
+        <label for="edit-image-input" class="upload-area">
+          <div class="upload-icon">📷</div>
+          <div>Click to select an image</div>
+        </label>
+        <input type="file" id="edit-image-input" accept="image/*" style="display:none">
+        <div id="edit-upload-preview" style="display:none;" class="upload-preview">
+          <img id="edit-preview-img" src="" alt="preview">
+          <button type="button" class="clear-img" onclick="clearEditImage()">✕</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <div id="edit-retirement-info" class="edit-retirement-info" style="display:none;"></div>
+      <button class="btn btn-ghost btn-sm" id="edit-refresh-btn" onclick="refreshSetMeta()" title="Re-fetch retirement date from Brickset">↻ Refresh</button>
+      <button class="btn btn-ghost" onclick="closeEditModal()">Cancel</button>
+      <button class="btn btn-primary" id="edit-save-btn" onclick="saveEdit()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
