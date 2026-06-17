@@ -326,6 +326,31 @@ function setWishlistView(v) {
 }
 
 async function moveToCollection(id) {
+  const item = wishlist.find(i => i.id === id);
+  if (!item) return;
+
+  const existing = inventory.find(i => i.set_number === item.set_number);
+  if (existing) {
+    if (!confirm(`You already have "${existing.name}" ×${existing.quantity} in your collection. Add to quantity instead?`)) return;
+    try {
+      const fd = new FormData();
+      fd.append('quantity', existing.quantity + 1);
+      const updated = await apiFetch('PATCH', `/api/inventory/${existing.id}`, fd);
+      const idx = inventory.findIndex(i => i.id === existing.id);
+      if (idx >= 0) inventory[idx] = updated;
+      await apiFetch('DELETE', `/api/inventory/${id}`);
+      wishlist = wishlist.filter(i => i.id !== id);
+      renderCollection();
+      renderWishlist();
+      updateCount();
+      updateWishlistCount();
+      toast(`Quantity updated: "${updated.name}" ×${updated.quantity}`);
+    } catch (e) {
+      toast(`Error: ${e.message}`);
+    }
+    return;
+  }
+
   try {
     const updated = await apiFetch('POST', `/api/inventory/${id}/move-to-collection`);
     wishlist = wishlist.filter(i => i.id !== id);
