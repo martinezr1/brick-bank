@@ -226,6 +226,10 @@ function getWishlistFilteredSorted() {
   return items;
 }
 
+function isInCollection(setNumber) {
+  return inventory.some(i => i.set_number === setNumber);
+}
+
 function makeWishlistCard(set) {
   const imgSrc = set.image_path ? `/uploads/${set.image_path}` : null;
   const imgHtml = imgSrc
@@ -236,6 +240,10 @@ function makeWishlistCard(set) {
   const urgencyHtml = urgency
     ? `<div class="wishlist-urgency ${urgency.cls}">${escHtml(urgency.label)}</div>`
     : '<div class="wishlist-urgency urgency-unknown">No retirement date known</div>';
+
+  const ownedBadge = isInCollection(set.set_number)
+    ? '<div class="owned-badge">✓ Already in your collection</div>'
+    : '';
 
   const metaParts = [];
   if (set.theme) metaParts.push(`<span class="card-meta-item">${escHtml(set.theme)}</span>`);
@@ -253,6 +261,7 @@ function makeWishlistCard(set) {
           <div class="card-name">${escHtml(set.name)}</div>
           <div class="card-set-number">${escHtml(set.set_number)}</div>
           ${urgencyHtml}
+          ${ownedBadge}
         </div>
         <div class="card-actions">
           <button class="btn btn-primary btn-sm" onclick="moveToCollection(${set.id})">🧱 Move</button>
@@ -270,6 +279,7 @@ function makeWishlistCard(set) {
         <div class="card-set-number">${escHtml(set.set_number)}</div>
         ${metaParts.length ? `<div class="card-meta">${metaParts.join('')}</div>` : ''}
         ${urgencyHtml}
+        ${ownedBadge}
       </div>
       <div class="card-actions">
         <button class="btn btn-primary btn-sm" onclick="moveToCollection(${set.id})">🧱 Move to Collection</button>
@@ -797,25 +807,45 @@ async function submitAddForm(e) {
   const setNumber = document.getElementById('add-set-number').value.trim();
   const condition = document.getElementById('add-condition').value;
 
-  // Duplicate check: same set number + condition already in collection
-  const existing = inventory.find(i => i.set_number === setNumber && i.condition === condition);
-  if (existing) {
-    if (!confirm(`You already have "${existing.name}" (${condLabel(condition)}) ×${existing.quantity} in your collection. Add another?`)) return;
-    try {
-      const fd = new FormData();
-      fd.append('quantity', existing.quantity + 1);
-      const updated = await apiFetch('PATCH', `/api/inventory/${existing.id}`, fd);
-      const idx = inventory.findIndex(i => i.id === existing.id);
-      if (idx >= 0) inventory[idx] = updated;
-      renderCollection();
-      updateCount();
-      resetAddForm();
-      toast(`Quantity updated: "${updated.name}" ×${updated.quantity}`);
-      switchTab('collection');
-    } catch (err) {
-      toast(`Error: ${err.message}`);
+  if (addTarget === 'collection') {
+    // Duplicate in collection: same set + condition → offer to increment qty
+    const existing = inventory.find(i => i.set_number === setNumber && i.condition === condition);
+    if (existing) {
+      if (!confirm(`You already have "${existing.name}" (${condLabel(condition)}) ×${existing.quantity} in your collection. Add another?`)) return;
+      try {
+        const fd = new FormData();
+        fd.append('quantity', existing.quantity + 1);
+        const updated = await apiFetch('PATCH', `/api/inventory/${existing.id}`, fd);
+        const idx = inventory.findIndex(i => i.id === existing.id);
+        if (idx >= 0) inventory[idx] = updated;
+        renderCollection();
+        updateCount();
+        resetAddForm();
+        toast(`Quantity updated: "${updated.name}" ×${updated.quantity}`);
+        switchTab('collection');
+      } catch (err) {
+        toast(`Error: ${err.message}`);
+      }
+      return;
     }
-    return;
+
+    // On wishlist → offer to move it instead of adding a separate entry
+    const wishlistMatch = wishlist.find(i => i.set_number === setNumber);
+    if (wishlistMatch) {
+      if (confirm(`"${wishlistMatch.name}" is already on your wishlist. Move it to your collection instead?`)) {
+        await moveToCollection(wishlistMatch.id);
+        resetAddForm();
+        return;
+      }
+    }
+  }
+
+  if (addTarget === 'wishlist') {
+    // Already in collection → warn before adding to wishlist
+    const collectionMatch = inventory.find(i => i.set_number === setNumber);
+    if (collectionMatch) {
+      if (!confirm(`You already have "${collectionMatch.name}" (×${collectionMatch.quantity}) in your collection. Add to wishlist anyway?`)) return;
+    }
   }
 
   const btn = document.getElementById('add-submit-btn');
