@@ -697,6 +697,8 @@ async function doSearch() {
           num_parts: data.num_parts,
           num_minifigs: data.num_minifigs,
           image_url: data.image_url,
+          retired: data.retired,
+          exit_date: data.exit_date,
         });
         return;
       } catch (e) {
