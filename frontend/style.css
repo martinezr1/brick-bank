@@ -853,6 +853,7 @@ textarea { resize: vertical; min-height: 70px; }
   display: flex;
   gap: 8px;
   margin-bottom: 20px;
+  max-width: 680px;
 }
 .add-target-btn {
   flex: 1;
